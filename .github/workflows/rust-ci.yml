@@ -1,0 +1,24 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main, "codex/rust-port"]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tests
+        run: cargo test --locked --release
+      - name: Build release executable
+        run: cargo build --locked --release
+      - name: Self-test of the release executable
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'kitten-self-test.json'
+          & .\target\release\kitten-vault.exe --self-test $report
+          if ($LASTEXITCODE -ne 0) { throw 'Self-test failed' }
+          Get-Content $report

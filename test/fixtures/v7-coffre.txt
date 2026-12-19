@@ -1,0 +1,17 @@
+{
+  "version": 7,
+  "created_at": "2026-09-23T16:29:12+00:00",
+  "updated_at": "2026-09-23T16:29:12+00:00",
+  "profiles": {
+    "Synthetic": {
+      "salt": "-HhO_dj54dzqRIfTREaXRA==",
+      "verifier": "9rPcoYxWgqHvH0IOzEjCLvLZ8yn6eHCn3MbWGgFixn6d_nfj0ZnXX5_LbYRp_VXbpJjFoCpYHlE=",
+      "entries": "NyGF3TVUkr480B7Pk5dd7dBHF-JYBAgSYbrTh63y7DH0iDTCs5gA6wkqpJnjsxXI2FH_bsPCqQanoK6Jzq3ikWtvHIRdhYLLE5rPz4tl3P6wCmwwzFBbyrFdC5Ziv5C48rtUM8Rtf6mYdha9IyWVRs8LqcFNTOXJ2VlkjqVHz_tiT6JArKQ9Vm3yQZyOm5Lo_2j_4sd_w790ptgGgSgpyNK3urR4fXANb8QcGxHHvEq2SZWKhShvL3Sfl4zdafABb-MQzrCdvMB6ZxKC8BSH_fgMB9J-lXU3OKXNcmcsW-cLJCHYnVf8fa4sE3pCfEPQYO7SJuBaSZFMzUSNLBF-xco_TQHKsAm-uJaRA8zGQqAM9L-fA8yTuff-Ga7EQ3zT-movJIosRgQUyXTLliiwnN2QgrwU61jWEoYwevxjxM4UIUKr-rJHU55SbjsfsmbaC0TiPV7MGn_UiNSZ-HIgVGcqawAC9Srbqjkk",
+      "trash": "HsLLidkDmvgXm1ao1jBrV1dzSaOUslvjSNc0QL_g",
+      "history": "EXCFCE4lL8iZDDG5-yfGFTVKeKWyMa4gcq-IV4Uc0w5viDAFOTB3w2kKzRTyVdky72wYgGQRgom2fFCGjwFVzJpKL3cGLg9wwkFR-rPZAFh0qghI-UeKerTnwfQTWQ31jIsRZnID5PQ-x_hJurA_rYX_SmC6B94RH3NR8JBT_8v3WYjRyk89eM289LYgSX6IG9HXRI7NvBPcjIRR8-sNxVDQsB0iwny2pQ0Hu7HSTAa-Bd-GRbf0oLVZXGlmvUf6T55fuxwPTYDLIGrQGVn4AYBWdPlnoyKXq_ghneM3G6OmYf3oD5lLBoKQyW78CZxL3d2QkfHJKQenPifKDDuWwVVY02kFxmZYKcffGYqygwkhYfbRO4kgJqx24-uVoWeSsi069YvxoWbaLFuDJHb2c7x7SuLIz7SXRCTrCpqH5Yi_EkraepoDMN1EEe3bvVVWdRfJAqJHS5kT3vLcB-wosPOwjgu4M80zVkNcGV9isADtV-ZQkwBjZz8eLu3QHSxbLsS23NMhwZxqafQSUA3rIXBwLj2IkBUyZiYeFd8BzIg1uQ5ywyPQUey2b9OhbI_G9H8otPorj_IjCYDJbqvkaaT-52ijRY6IOAhTaxICq8bwDIQcuBW_jDDkwWcfzkx0bEIXkBXfvuG9HDqKFi-NmaDU76_WIS5Nkny1S2lOpt653HUqcHk=",
+      "created_at": "2026-09-23T16:29:12+00:00",
+      "updated_at": "2026-09-23T16:29:12+00:00",
+      "integrity": "2058ac7ddb15f96a65317bfa3d065518c9761fa0eb6eab08e3207bd51734936c"
+    }
+  }
+}
