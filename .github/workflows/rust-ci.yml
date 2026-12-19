@@ -18,7 +18,16 @@ jobs:
       - name: Self-test of the release executable
         shell: pwsh
         run: |
-          $report = Join-Path $env:RUNNER_TEMP 'kitten-self-test.json'
-          & .\target\release\kitten-vault.exe --self-test $report
-          if ($LASTEXITCODE -ne 0) { throw 'Self-test failed' }
-          Get-Content $report
+          $report = Join-Path $env:RUNNER_TEMP "kitten-self-test-$(New-Guid).json"
+          $process = Start-Process -FilePath '.\target\release\kitten-vault.exe' `
+            -ArgumentList '--self-test', ('"{0}"' -f $report) `
+            -WindowStyle Hidden -Wait -PassThru
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+            throw "Missing self-test report (exit code $($process.ExitCode))"
+          }
+          $json = Get-Content -LiteralPath $report -Raw
+          Write-Output $json
+          $result = ConvertFrom-Json $json
+          if ($process.ExitCode -ne 0 -or $result.ok -isnot [bool] -or !$result.ok) {
+            throw "Self-test failed (exit code $($process.ExitCode))"
+          }
