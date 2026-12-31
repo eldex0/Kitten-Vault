@@ -1,0 +1,30 @@
+# Offline list of domains cited in widely documented public data breaches.
+# Used only for a local advisory hint; no online check is made.
+adobe.com
+canva.com
+chegg.com
+dailymotion.com
+disqus.com
+dropbox.com
+ebay.com
+equifax.com
+facebook.com
+homedepot.com
+kickstarter.com
+lastpass.com
+linkedin.com
+marriott.com
+myfitnesspal.com
+myspace.com
+patreon.com
+quora.com
+snapchat.com
+sony.com
+target.com
+tumblr.com
+twitter.com
+underarmour.com
+wattpad.com
+x.com
+yahoo.com
+zynga.com

@@ -1,0 +1,66 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main, "codex/rust-port"]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Tests
+        run: cargo test --locked --release
+      - name: Build release executable
+        run: cargo build --locked --release
+      - name: Self-test of the release executable
+        shell: pwsh
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP "kitten-self-test-$(New-Guid).json"
+          $process = Start-Process -FilePath '.\target\release\kitten-vault.exe' `
+            -ArgumentList '--self-test', ('"{0}"' -f $report) `
+            -WindowStyle Hidden -Wait -PassThru
+          if (-not (Test-Path -LiteralPath $report -PathType Leaf)) {
+            throw "Missing self-test report (exit code $($process.ExitCode))"
+          }
+          $json = Get-Content -LiteralPath $report -Raw
+          Write-Output $json
+          $result = ConvertFrom-Json $json
+          if ($process.ExitCode -ne 0 -or $result.ok -isnot [bool] -or !$result.ok) {
+            throw "Self-test failed (exit code $($process.ExitCode))"
+          }
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Audit dependencies
+        run: cargo audit
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File .\installer\build-rust-installer.ps1
+      - name: Verify installation cycle
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File .\installer\verify-rust-installer.ps1
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitten-vault-installer
+          path: release/KittenVault-*-setup-x64.exe
+          if-no-files-found: error

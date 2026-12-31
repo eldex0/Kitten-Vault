@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="300" viewBox="0 0 880 300" role="img" aria-label="Kitten Vault">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1330"/>
+      <stop offset="1" stop-color="#2c1f52"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9b7bff"/>
+      <stop offset="1" stop-color="#5fe0b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="880" height="300" rx="28" fill="url(#bg)"/>
+  <circle cx="790" cy="50" r="110" fill="#9b7bff" opacity="0.18"/>
+  <circle cx="80" cy="260" r="90" fill="#5fe0b8" opacity="0.14"/>
+  <g transform="translate(60 70)">
+    <rect width="330" height="160" rx="18" fill="#ffffff" opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+    <rect x="20" y="22" width="120" height="16" rx="8" fill="#5fe0b8" opacity="0.85"/>
+    <rect x="20" y="58" width="250" height="12" rx="6" fill="#ffffff" opacity="0.35"/>
+    <rect x="20" y="82" width="200" height="12" rx="6" fill="#ffffff" opacity="0.22"/>
+    <rect x="20" y="118" width="90" height="26" rx="13" fill="url(#accent)"/>
+    <rect x="122" y="118" width="90" height="26" rx="13" fill="#ffffff" opacity="0.16"/>
+  </g>
+  <g transform="translate(460 48)">
+    <rect width="360" height="204" rx="20" fill="#ffffff" opacity="0.08" stroke="#ffffff" stroke-opacity="0.18"/>
+    <g transform="translate(140 46)">
+      <rect x="1" y="42" width="70" height="62" rx="12" fill="url(#accent)"/>
+      <path d="M18 42 V28 a18 18 0 0 1 36 0 V42" fill="none" stroke="#e8e0ff" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="36" cy="68" r="8" fill="#1c1330"/>
+      <rect x="32" y="72" width="8" height="18" rx="4" fill="#1c1330"/>
+    </g>
+    <rect x="90" y="152" width="180" height="14" rx="7" fill="#ffffff" opacity="0.28"/>
+  </g>
+  <text x="60" y="272" font-family="Segoe UI, sans-serif" font-size="22" font-weight="700" fill="#f5f0ff">Kitten Vault</text>
+  <text x="205" y="272" font-family="Segoe UI, sans-serif" font-size="14" fill="#c9bfe6">Windows · coffre local chiffré</text>
+</svg>

@@ -1,0 +1,57 @@
+[package]
+name = "kitten-vault"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+default-run = "kitten-vault"
+
+[lib]
+path = "rust/lib.rs"
+
+[[bin]]
+name = "kitten-vault"
+path = "rust/main.rs"
+
+[dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
+argon2 = { version = "0.5.3", features = ["zeroize"] }
+base64 = "0.22"
+csv = "1.4"
+data-encoding = "2"
+encoding_rs = "0.8"
+hex = "0.4"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp"] }
+keepass-rs = "0.2"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+raw-window-handle = "0.6"
+ring = "0.17"
+rqrr = { version = "0.11", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+subtle = "2"
+tempfile = "3"
+thiserror = "2"
+time = { version = "0.3", default-features = false, features = ["std", "formatting", "parsing", "local-offset"] }
+unicode-casefold = "0.2"
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+zeroize = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+# Windows uses native file dialogs and a glow surface: no X11/Wayland or D-Bus portal.
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "accesskit"] }
+rfd = { version = "0.15.4", default-features = false }
+windows = { version = "0.61", features = ["Security_Credentials_UI"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Networking_WinHttp", "Win32_Security", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "accesskit", "x11", "wayland"] }
+rfd = { version = "0.15.4", default-features = false, features = ["xdg-portal", "async-std"] }
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
