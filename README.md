@@ -1,4 +1,8 @@
-# Kitten Vault · Open Kitten
+<p align="center">
+  <img src="assets/icon.png" width="140" alt="Kitten Vault logo">
+</p>
+
+<h1 align="center">Kitten Vault · Open Kitten</h1>
 
 <p align="center">
   <strong>A private, offline password manager for Windows and Android, written in Rust.</strong><br>
