@@ -1,103 +1,325 @@
 # Kitten Vault · Open Kitten
 
-## Rust port · 1.0.0
+<p align="center">
+  <strong>A private, offline password manager for Windows and Android, written in Rust.</strong><br>
+  Local vaults, TOTP codes, encrypted backups and a security report.
+  Made by <strong>KittenCode x eldex0</strong>.
+</p>
 
-Windows desktop application built with Rust and egui. It opens V8 vaults, supports a read-only mode, and converts V7 vaults to a new V8 file after every profile is authenticated.
+<p align="center">
+  <img src="https://img.shields.io/badge/Rust-stable-orange?logo=rust" alt="Rust">
+  <img src="https://img.shields.io/badge/Windows-10%2F11-blue?logo=windows" alt="Windows">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-green?logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+  <img src="https://img.shields.io/badge/version-1.0.0-violet" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/vault%20format-8-informational" alt="Vault format 8">
+  <img src="https://img.shields.io/badge/languages-29%20%2B%20installer-brightgreen" alt="Languages">
+</p>
+
+---
+
+## ✨ At a glance
+
+| Item | Detail |
+| --- | --- |
+| 🎯 Purpose | Local password manager with no telemetry, account or cloud sync |
+| 🪟 Windows | Desktop app in Rust and egui, with a Windows installer and a portable edition |
+| 🤖 Android | Touch app (`NativeActivity`), same Rust core, same `kitten.pmvault` files, same catalogs |
+| 🔐 Vault | Format 8: AES-GCM contents, keys derived with Argon2id and HKDF |
+| 🗂️ Data | Passwords, secure notes, tags, custom fields, attachments, version history, trash |
+| 🔢 TOTP | Several codes per account, offline QR decoding from an image or the clipboard |
+| 💾 Backups | Encrypted backups with schedule, retention, restore test, integrity check and USB or cloud-folder export |
+| 🌍 Languages | 29 offline app languages plus installer messages (30 in total), 10 user guide languages |
+| 🧪 Checks | Rust tests, `--self-test` mode, `cargo audit`, Android APK CI, installer CI |
+| 📜 License | MIT |
+
+> The only network traffic is the update check on GitHub. No telemetry, no account, no cloud sync.
+
+---
+
+## 🚀 Quick start
+
+For regular Windows use, download the [installer or the portable
+executable](https://github.com/eldex0/Kitten-Vault/releases/latest).
+
+- **Installer** `KittenVault-1.0.0-setup-x64.exe`: per-user install by default, or all users with
+  `/ALLUSERS` (administrator). It opens `.pmvault` files on double-click, updates an existing 1.0.0
+  install and keeps vaults in `%LOCALAPPDATA%\Open Kitten\Kitten Vault\data` after uninstall. It
+  follows the Windows language or accepts a code such as `/LANG=de`.
+- **Portable** `kitten-vault.exe`: the `data` folder sits next to the executable.
+
+The local installer is not signed (no Authenticode certificate). To sign the executable and the
+installer, use `-SignThumbprint` or `KITTEN_SIGN_CERT`; `KITTEN_SIGN_REQUIRED=1` makes signing
+mandatory.
+
+Build and run on Windows (Rust 1.89 or newer):
 
 ```powershell
 cargo build --locked --release
 .\target\release\kitten-vault.exe
 ```
 
-Use **Open file…** to pick a vault. You can also pass a vault path directly to the executable. `--data-dir FOLDER` selects `kitten.pmvault` inside the given folder. In portable mode, the default folder is `data` next to the executable. The `installed.mode` marker selects the user data folder for the installed edition.
-
-## Features
-
-- **Vaults and profiles** — Create, open, and edit V8 vaults. Create and rename profiles, give each profile an avatar and a color, change the master password with a strength meter, and keep encrypted backups. The start screen lists the recent vaults.
-- **Documents** — Accounts, secure notes, favorites, colored and hierarchical tags, search with an in-memory history of the last five searches (never written to disk), click a tag to filter on it, open a document URL in the browser, custom fields, duplicate merge, bulk renaming of categories and tags, and 40-document pagination.
-- **Attachments** — Type and icon detection, image previews, batch import or drag-and-drop, and cleanup of unused attachments.
-- **TOTP** — Multiple codes per account with label and icon, progress bar, and clock drift warning.
-- **History and trash** — Version history with secret-free diffs and adjustable limit. Trash with restore into a chosen category, deletion date sorting, permanent delete, empty action, and retention policy.
-- **Export** — JSON or Markdown export without secrets by default, CSV export of accounts with confirmation, and plain-text bulk export to Bitwarden (JSON) or KeePass (CSV).
-- **Security report** — Local heuristic report with an offline list of known breach sites, filter by reason or text, and plain-text export.
-- **CSV import** — Preview, per-file column mapping memory, duplicate and near-duplicate detection, and explicit import of near-duplicates. Import from Bitwarden (JSON), KeePass (CSV and KDBX), Chrome, Edge and Firefox. A backup is created before every import.
-- **Generators** — Passwords with adjustable length, digits, and symbols; passphrases from 3 to 12 words in French or English with entropy estimate and temporary in-memory history.
-- **Notes and tools** — Note templates, character counter, offline spell checking, and fake identity and address generation.
-- **Backups** — Encrypted backups with validity, format, and profile checks; manual creation; retention in count and days with `deleted-backups.log`; witness file; restore test in a temporary folder; restore with profile selection; search inside a backup before selective restore; on-demand integrity check of the vault from the backups screen; export to a folder or USB drive; OneDrive/Nextcloud sync without overwriting; daily or weekly schedule; encrypted copy with a separate password; printable recovery key.
-- **Settings** — 13 settings stored in `kitten-settings.json`. Rust options (`history_limit`, `hello_unlock`, `backup_schedule`, `backup_retention_days`) are in `kitten-options.json`. Sensitive actions are logged locally in `kitten-audit.log`.
-- **Interface** — Keyboard shortcuts in `kitten-shortcuts.json` including copy of the selected password or user name, command palette (`Ctrl+K`), window position and size memory in `kitten-window.json`, resizable sidebar, vector icons and service logos, vault-opening animation, compact mode, combined filters, name/date sorting, search highlighting, hover preview, vault statistics, **System** theme that follows Windows, and nine accent colors.
-- **Languages** — 29 offline application languages (567 translated strings in the 29 catalogs under `assets/locales/`) plus the installer messages, so 30 languages in total for the application and installer. Windows language detection in Automatic mode.
-- **Arabic and Urdu** — Right-to-left text shaping with contextual forms, lam-alef ligatures, and mirrored navigation and panels in `rust/rtl.rs`.
-- **Security** — Local integrity report at startup, failure counter with 30-second lockout after 5 failures and 5-minute lockout after 10 failures, secret zeroing in memory, reload after external changes, inactivity lock measured from unlock, global `Ctrl+Alt+L` hotkey, clipboard clearing on close, optional protection of the window against screen captures, secret masking when the window loses focus, optional Windows Hello unlock, offline breach-site list, temporary read-only mode, clear message when another instance holds the vault, and secure overwrite of deleted backups.
-
-## Tests
+Headless check and installer:
 
 ```powershell
-cargo test --locked --release
-```
-
-The executable also provides an isolated `--self-test PATH.json` mode. Tests use temporary vaults and fictitious secrets. CI runs formatting, tests, the release build and self-test, `cargo audit`, and the Windows installer build and verification.
-
-## Windows installer
-
-The installer uses the Kitten Vault dark palette, violet and mint accents, and original branding. Building it requires Inno Setup 6.7 or 7.
-
-```powershell
+.\target\release\kitten-vault.exe --self-test report.json   # exit 0 on success
 powershell -ExecutionPolicy Bypass -File .\installer\build-rust-installer.ps1
 powershell -ExecutionPolicy Bypass -File .\installer\verify-rust-installer.ps1
 ```
 
-The build script creates `release\KittenVault-1.0.0-setup-x64.exe`. The installer defaults to a per-user install; an administrator can request an all-users install with `/ALLUSERS`. It associates `.pmvault` files with double-click opening, updates an existing 1.0.0 installation, and keeps vaults in `%LOCALAPPDATA%\Open Kitten\Kitten Vault\data` after uninstall. Use `-SignThumbprint` or `KITTEN_SIGN_CERT` to sign the executable and installer with Authenticode, including timestamping and verification. Without a certificate, signing is skipped. `KITTEN_SIGN_REQUIRED=1` makes signing mandatory.
+The build script needs Inno Setup 6.7 or 7 and writes
+`release\KittenVault-1.0.0-setup-x64.exe`. The verify script runs an install, a reinstall and an
+uninstall with a test file association, a separate identity and a temporary folder with a fictitious
+vault. Run it with `-AllUsers` from an administrator PowerShell to test all-users mode.
 
-The verify script uses a test-only file association, a separate installation identity, and a temporary folder with a fictitious vault. It keeps install, reinstall, and uninstall logs. Run it with `-AllUsers` from an administrator PowerShell session to test all-users mode.
+The Android app has its own build, [below](#-android-app).
 
-The installer follows the Windows language or accepts a code such as `/LANG=de`.
+---
 
-## Android application
+## 🧭 Feature catalog
 
-A touch-first Android version shares the portable Rust core, the 29-language catalogs, the theme, and the same `kitten.pmvault` format. It runs as a `NativeActivity` (`rust/mobile/mod.rs`, feature `mobile`) and stores its vault in the app-private data folder (`AndroidApp::internal_data_path()`), so Android sandboxing and full-disk encryption protect it.
+| Group | Feature | What it does |
+| --- | --- | --- |
+| 🔐 Vaults | Profiles | Create, open and edit V8 vaults; several profiles per vault with avatar and colour |
+| 🔐 Vaults | Master password | Strength meter at creation and change; re-encrypts note templates |
+| 🔐 Vaults | Conversion | Opens V7 vaults, authenticates every profile, writes a new V8 file and keeps the old one |
+| 🔐 Vaults | Recent vaults | Start screen lists the last vaults from `kitten-profiles.json` |
+| 🗂️ Documents | Types | Accounts and secure notes, favourites, custom fields, coloured and hierarchical tags |
+| 🗂️ Documents | List tools | Combined filters, sort by name or date, search highlight, hover preview, 40-document pages |
+| 🗂️ Documents | Bulk tools | Tag click to filter, duplicate merge, bulk rename of categories and tags |
+| 📎 Attachments | Files | Type and icon detection, image preview, batch import, drag-and-drop, unused cleanup |
+| 🕘 History | Versions | Version history with secret-free diffs and an adjustable limit; restore a version |
+| 🗑️ Trash | Deletion | Trash sorted by delete date, restore into a chosen category, permanent delete, empty, retention |
+| 🔢 TOTP | Codes | Several codes per account with label and icon, progress bar, clock drift warning, offline QR decode |
+| 🔑 Generator | Passwords | Adjustable length, digits and symbols; uniform draw without modulo bias |
+| 🔑 Generator | Passphrases | 3 to 12 words in French or English, entropy estimate, in-memory history only |
+| 📥 Import | Formats | Bitwarden (JSON), KeePass (CSV and KDBX), Chrome, Edge, Firefox, generic CSV |
+| 📥 Import | CSV preview | Column mapping remembered per file, duplicates and near-duplicates, backup before each import |
+| 📤 Export | Formats | JSON, Markdown, CSV, Bitwarden JSON and KeePass CSV; no secrets by default; formula-injection guard |
+| 🛡️ Report | Security report | Local rules, offline list of known breach sites, filter by reason or text, `.txt` export |
+| 💾 Backups | Creation | Manual or daily or weekly schedule, retention in count and days, `deleted-backups.log`, witness file |
+| 💾 Backups | Checks | Validity, format and profile checks, restore test in a temporary folder, on-demand integrity check |
+| 💾 Backups | Restore | Choose the profile to reopen, search inside a backup before selective restore, before/after compare |
+| 💾 Backups | Copies | Encrypted copy with a separate password, printable recovery key, export to a folder or USB drive |
+| 💾 Backups | Sync | OneDrive or Nextcloud folder without overwriting, clear message for an invalid or foreign backup |
+| 🧰 Tools | Notes | Note templates, character counter, offline spell checking, fake identity and address generation |
+| ⚙️ Settings | Files | 13 settings in `kitten-settings.json`; Rust options in `kitten-options.json`; audit log `kitten-audit.log` |
+| ⌨️ Interface | Comfort | Command palette (`Ctrl+K`), configurable shortcuts, remembered window and sidebar, compact mode |
+| 🎨 Interface | Themes | Light, dark and System theme; nine accents; offline service logos and vector icons |
+| 🗣️ Languages | 29 languages | 567 strings in the catalogs under `assets/locales/`, Windows language detection |
+| 📝 Script | Arabic and Urdu | Right-to-left shaping with contextual forms, lam-alef ligatures, mirrored layout (`rust/rtl.rs`) |
+| 🛡️ Security | Unlock | 30-second lockout after 5 failures, 5-minute lockout after 10 failures, counted across restarts |
+| 🛡️ Security | Session | Inactivity lock, global `Ctrl+Alt+L` hotkey, session and sleep lock, optional Windows Hello |
+| 🛡️ Security | Secrets | Zeroing in memory, masking when the window loses focus, clipboard clearing on close |
+| 🛡️ Security | Writes | Secure overwrite of deleted backups, reload after external changes, clear message when another instance holds the vault |
+| 🛡️ Security | Window | Optional protection of the window against screen captures, temporary read-only mode |
+| 🔄 Updates | GitHub | Startup and 24-hour check, SHA-256 check, install at close; manual check in settings |
+| 🤖 Android | Mobile app | Same core, same catalogs, same vault format; see the section below |
 
-What it does today: create the vault (first launch), unlock a profile with the same escalating lockout as the desktop (30 s after 5 failures, 300 s after 10), list, search, and filter documents (all, favorites, trash), view and copy fields, reveal or hide passwords, show and copy TOTP codes, add, edit, and remove TOTP entries in the editor (Base32 key or `otpauth://` link, algorithm, digits, period), create, edit, favorite, delete, and restore documents, generate passwords and passphrases from the editor, apply and save note templates, view a document's history and restore an older version, and change language, theme, accent, auto-lock delay, and screenshot protection. The **Outils** screen holds the security report (filter by motif or text), the generator, and backups (create, list, restore with confirmation, and verify integrity). **Vérifier les mises à jour** opens the latest GitHub release page in the browser. On Android, the Copy buttons write to the system clipboard through JNI (`android.rs` calls `ClipData.newPlainText` and `ClipboardManager.setPrimaryClip`), and the clipboard is cleared after the configured delay (or with an empty clip on lock). Note templates are stored encrypted inside the vault profile. Locking also creates a backup and purges old ones, the trash is purged on unlock and supports permanent delete and empty-with-confirmation, and integrity verification follows the same lockout as unlock and counts only verified backups. Screenshot protection sets or clears the `FLAG_SECURE` window flag.
+---
 
-Not ported yet: CSV/KDBX import and export dialogs, attachments, QR scanning, Windows Hello, global hotkey, and in-app automatic update download (the Android build opens the release page instead).
+## ⚙️ Windows controls
 
-Build (needs the Android SDK, NDK 27, JDK 17, Gradle 8.9, and `cargo-ndk`):
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+K` | Open the command palette |
+| `Ctrl+Alt+L` | Lock the vault from any window (global hotkey) |
+| `Ctrl+Shift+C` | Copy the password of the selected document |
+| `Ctrl+Shift+U` | Copy the user name of the selected document |
+| `Escape` | Close the current dialog (it does not lock the vault during a dialog or the editor) |
 
-```powershell
+Shortcuts are stored in `kitten-shortcuts.json`.
+
+| Command or file | Use |
+| --- | --- |
+| `kitten-vault.exe [vault path]` | Open a vault directly (any folder when omitted) |
+| `kitten-vault.exe --data-dir FOLDER` | Use `kitten.pmvault` inside the given folder |
+| `kitten-vault.exe --self-test [report.json]` | Isolated self-test with a temporary vault, exit 0 on success |
+| Folder `data` | Portable data folder; `installed.mode` selects the user data folder for the installed edition |
+| `kitten.pmvault` | Encrypted vault, format 8 |
+| `kitten-settings.json` | 13 interface and security settings; an invalid file is kept as `.invalid` |
+| `kitten-options.json` | Rust options: `history_limit`, `hello_unlock`, `backup_schedule`, `backup_retention_days` |
+| `kitten-audit.log` | Local log of sensitive actions, without secrets |
+| `kitten-backups/` | Encrypted backups and `.kitten-backups` witness file |
+| `deleted-backups.log` | List of removed backups |
+
+Sample vault files for tests live in `test/fixtures/`.
+
+---
+
+## 🤖 Android app
+
+The Android version is a touch-first `NativeActivity` (`rust/mobile/mod.rs`, feature `mobile`). It
+shares the portable Rust core, the 29 language catalogs, the theme and the `kitten.pmvault` format.
+The vault stays in the app-private folder (`AndroidApp::internal_data_path()`), so Android sandboxing
+and full-disk encryption protect it.
+
+| Feature | What it does |
+| --- | --- |
+| Unlock | Same escalating lockout as Windows: 30 s after 5 failures, 300 s after 10 |
+| Documents | List, search and filter (all, favourites, trash), detail, create, edit, favourite, delete, restore |
+| Fields | View and copy fields, reveal or hide passwords; copy goes through JNI to the Android clipboard |
+| Clipboard | Cleared after the configured delay, or with an empty clip on lock |
+| TOTP | Show and copy codes; add, edit and remove TOTP entries (Base32 key or `otpauth://` link, algorithm, digits, period) |
+| History | View the history of a document and restore an older version |
+| Templates | Note templates stored encrypted inside the vault profile |
+| Tools | Security report with filter, password and passphrase generator, backups (create, list, restore, verify integrity) |
+| Trash | Purged on unlock; permanent delete and empty with confirmation |
+| Lock | Creates a backup and purges old ones; the lock file is written atomically |
+| Settings | Language, theme, accent, auto-lock delay, screenshot protection (`FLAG_SECURE`) |
+| Updates | **Vérifier les mises à jour** opens the latest GitHub release page |
+
+Not ported yet: CSV and KDBX import and export dialogs, attachments, QR scanning, Windows Hello,
+global hotkey and in-app update download.
+
+### Build the Android app
+
+Needs the Android SDK, NDK 27 (`27.0.12077973`), JDK 17, Gradle 8.9 and `cargo-ndk`:
+
+```bash
 rustup target add aarch64-linux-android
 cargo install cargo-ndk
-$env:ANDROID_NDK_HOME = "$env:ANDROID_SDK_ROOT\ndk\27.0.12077973"
+export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/27.0.12077973"
 cargo ndk -t arm64-v8a --platform 26 -o android/app/src/main/jniLibs build --release --lib --features mobile
 gradle -p android assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. For the emulator, add
+`rustup target add x86_64-linux-android` and `-t x86_64`.
 
-For a signed release APK, create `android/keystore.properties` (ignored by git, like the `android/keystore/` folder) with `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`, put the keystore under `android/`, then run `gradle -p android assembleRelease`. The signed APK is written to `android/app/build/outputs/apk/release/app-release.apk`. Keep the keystore and its passwords: Android needs the same key for every update of an installed app. Without the properties file, `assembleRelease` produces an unsigned APK and `assembleDebug` is unchanged. The `Android APK` GitHub Actions workflow runs the same steps on every push that touches the Rust or Android files, for `arm64-v8a` and `x86_64` (add `rustup target add x86_64-linux-android` and `-t x86_64` to build for the emulator). `cargo check --features mobile --lib` on the desktop host type-checks the touch interface.
+### Sign the release APK
 
-Tested on an Android 15 (API 35) `x86_64` emulator: vault creation, unlock and persistence, documents, detail, copy, reveal, favorite, editor, TOTP entries, trash and restore, history and version restore, note templates, security report, generator, backups (create, restore, verify), settings (language, theme, screenshot protection), lockout with countdown kept across restarts, and rotation. The top and bottom bars reserve space for the status bar and the gesture bar with fixed insets (44 dp and 28 dp) because egui-winit does not report the Android safe area. `third_party/winit-0.30.13-patched` is a local copy of winit with one change: the event loop exits when Android destroys the Activity, so the app no longer hangs when the system relaunches it.
+Create `android/keystore.properties` (ignored by git, like the `android/keystore/` folder):
 
-## Automatic updates
+```properties
+storeFile=keystore/kitten-release.jks
+storePassword=...
+keyAlias=kitten
+keyPassword=...
+```
 
-On Windows, Kitten Vault checks GitHub at startup and every 24 hours for a newer stable release. The installed edition downloads the official installer, verifies its SHA-256 digest, and runs it when the application closes. The installation mode is preserved. The portable edition reports new versions. The **Automatic updates** setting can be switched to manual checks.
+Put the keystore under `android/keystore/`, then run `gradle -p android assembleRelease`. The signed
+APK is written to `android/app/build/outputs/apk/release/app-release.apk`. Without the properties
+file, `assembleRelease` produces an unsigned APK and `assembleDebug` is unchanged. Keep the keystore
+and its passwords: Android needs the same key for every update of an installed app.
 
-## Vault compatibility
+### Android notes
 
-The vault format is **8**. The data directory contains `kitten.pmvault`, `kitten-settings.json`, and `kitten-backups/`. On first launch, the V7 conversion action lets you select an old vault. Every profile must be authenticated. Conversion creates and checks a new file, preserves the original V7 vault, and refuses to overwrite an existing vault. Later changes are not copied back to V7.
+- Tested on an Android 15 (API 35) `x86_64` emulator: vault creation, unlock, persistence, documents,
+  TOTP, trash, history, templates, report, generator, backups, settings, lockout across restarts and
+  rotation.
+- The top and bottom bars reserve fixed insets (44 dp and 28 dp) because egui-winit does not report
+  the Android safe area.
+- `third_party/winit-0.30.13-patched` is a local winit copy with one change: the event loop exits
+  when Android destroys the Activity, so the app no longer hangs when the system relaunches it.
 
-## Security and limits
+---
 
-Contents are encrypted with AES-GCM, with keys derived using Argon2id and HKDF. There has been **no independent security audit**. Read [SECURITY.md](SECURITY.md) for the threat model and private vulnerability reporting.
+## 🔐 Security, privacy and limits
 
-Attachments are limited to **10 MiB per file and 50 MiB per profile**, including history. Removed attachments remain in earlier versions. Exporting an attachment writes plaintext to the chosen destination. CSV import accepts up to 5 MiB and 10,000 rows; preview shows at most 200 rows. Search displays 40 results per page. CSV duplicates by site, username, and URL are skipped rather than merged. TOTP QR codes are decoded offline from an image or the clipboard. The security report uses local heuristics, without a breached-password database. Older backups keep their original master passwords. Do not write to the same vault with an older application or external editor.
+- 🚫 No telemetry, no online account, no cloud sync. Only the update check contacts GitHub, over HTTPS.
+- 🔑 AES-GCM encrypts contents; Argon2id derives keys from the master password; HKDF separates their uses.
+- 🧾 The vault format stays 8. Rebranding or version changes must not change the cryptographic constants.
+- 🔁 Automatic updates check the release file name, size and GitHub SHA-256 digest before running the installer.
+- 🔒 An interprocess lock and the vault fingerprint detect conflicting writes. Older apps and external editors can bypass the lock.
+- 📦 Attachments: 10 MiB per file and 50 MiB per profile, history included. Deleting an attachment keeps it in older versions.
+- 📊 CSV import: up to 5 MiB and 10,000 rows; the preview shows at most 200 rows. Duplicates by site, user name and URL are skipped, not merged.
+- 🧠 The security report uses local rules and an offline list of known breach sites, without a breached-password database.
+- 💾 Backups keep their original master passwords. Removing a document does not remove it from older backups.
+- 📤 Exports write plaintext: JSON, Markdown, CSV and attachment exports go to the chosen destination.
+- 🖥️ Windows binaries without an Authenticode certificate are unsigned. SHA-256 checksums detect changed downloads but do not authenticate the publisher.
+- ⚠️ There has been **no independent security audit**. Report a vulnerability with [SECURITY.md](SECURITY.md).
 
-## Documentation
+---
 
-- [User guides (10 languages)](docs/guide/en.md)
+## ⚠️ Known limitations
+
+- Android has no CSV or KDBX import and export, no attachments, no QR scanner, no Windows Hello,
+  no global hotkey and no in-app update download.
+- The Android release APK is signed with a local development keystore, not with a Play Store key.
+- Windows Hello, the global hotkey and the session and sleep lock need an interactive Windows session
+  and are not fully exercised in automated checks.
+- The Windows installer is not signed unless a certificate is given.
+- CSV import keeps 5 MiB and 10,000 rows at most; search shows 40 results per page.
+- Leftover `cargo audit` notices are informational "unmaintained" advisories (`chrono`, `ttf-parser`,
+  `zvariant`, `zvariant_derive`, `zbus_names`); there are 0 known vulnerabilities.
+
+---
+
+## 📁 Project structure
+
+```text
+Kitten-Vault/
+├── rust/
+│   ├── lib.rs              # Library: vault, crypto, export, tools, settings
+│   ├── main.rs             # egui entry point
+│   ├── desktop/            # Desktop UI modules (render, dialogs, editor, settings, backups, ...)
+│   ├── mobile/             # Touch UI (mod.rs, android.rs with the JNI clipboard bridge)
+│   ├── vault.rs            # Vault format 8: save, load, profiles, history, backups
+│   ├── crypto.rs           # Argon2id, HKDF, AES-GCM
+│   ├── storage.rs          # Atomic writes, lock, bounded reads
+│   ├── importers.rs        # CSV, Bitwarden, KeePass CSV and KDBX, browser CSV
+│   ├── templates.rs        # Note templates stored encrypted in the vault profile
+│   ├── i18n.rs, rtl.rs     # 29-language helpers and Arabic/Urdu shaping
+│   └── ...                 # audit, breach, export, generator, profiles, qr, search, update, ...
+├── android/                # Gradle project (NativeActivity), release signing config
+├── installer/              # Inno Setup script, build and verify scripts, branding, locales
+├── assets/                 # Locales (29 JSON catalogs), fonts, breach list, EFF and French word lists
+├── docs/guide/             # illustrated user guide in 10 languages
+├── docs/rust-windows-session.md
+├── test/fixtures/          # V7 and V8 sample vaults
+├── tests/                  # Rust integration tests
+├── third_party/winit-0.30.13-patched/
+├── .github/workflows/      # rust-ci.yml, android.yml, release.yml
+├── CHANGELOG.md
+├── SECURITY.md
+├── THIRD_PARTY_NOTICES.md
+├── LICENSE
+└── README.md
+```
+
+---
+
+## 🧪 Development
+
+```powershell
+cargo test --locked --release
+cargo fmt --check
+cargo check --locked --features mobile --lib
+.\target\release\kitten-vault.exe --self-test report.json
+```
+
+Tests use temporary vaults and fictitious secrets. Never run automated checks on a personal `data/`
+folder. The i18n test checks that every literal passed to the translation helpers exists in all 29
+catalogs.
+
+GitHub Actions workflows:
+
+| Workflow | What it runs |
+| --- | --- |
+| `Rust CI` | `cargo fmt --check`, tests, release build, executable self-test, `cargo audit` |
+| `Rust CI` (installer job) | Inno Setup build, install and uninstall cycle, installer artifact upload |
+| `Android APK` | Native libraries for `arm64-v8a` and `x86_64`, Gradle setup, debug APK build and artifact upload |
+| `Release` | On a `v*` tag: tests, installer build, GitHub release with `kitten-vault.exe` and `KittenVault-*-setup-x64.exe` |
+
+---
+
+## 📚 Documentation
+
+- [User guide (10 languages)](docs/guide/en.md)
 - [Windows session and sleep locking](docs/rust-windows-session.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-Original code and logo are available under the [MIT License](LICENSE). The EFF wordlist and dependencies retain their own licenses. GitHub workflows validate sources and build Windows artifacts. A push of a `v*` tag builds the installer and publishes a GitHub release.
+---
+
+## 📜 License
+
+Kitten Vault source is distributed under the MIT License (see `LICENSE`). Original code and logo
+stay under MIT. The EFF word list, fonts and dependencies keep their own licenses; see
+`THIRD_PARTY_NOTICES.md`.
+
+---
+Made with 🐱 by **KittenCode x eldex0**.
