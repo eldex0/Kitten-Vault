@@ -1,4 +1,4 @@
-# उपयोगकर्ता मार्गदर्शिका — Kitten Vault (Rust, 1.0.0)
+# उपयोगकर्ता मार्गदर्शिका — Kitten Vault (Rust, 1.1.0)
 
 ![Kitten Vault](guide.svg)
 

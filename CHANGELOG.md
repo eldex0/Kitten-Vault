@@ -1,13 +1,15 @@
 # Changelog
 
-## Correctifs de sécurité et de fiabilité
+## 1.1.0 - application Android 1.0.0 et correctifs
+
+### Correctifs de sécurité et de fiabilité
 
 - CI : le workflow Android utilise `android-actions/setup-android@v4` (le paquet `tools` retiré par Google ne bloque plus l'installation du SDK) ; import KDBX passé sur `foldpass-keepass-rs` (successeur maintenu de `keepass-rs`) qui retire `rsa` 0.9, `quick-xml` 0.37 et `crypto-bigint` 0.5 vulnérables ; `zbus` mis à jour en 5.19.3. `cargo audit` ne signale plus aucune vulnérabilité.
 - Modèles de notes chiffrés dans le coffre (jeton `templates` du profil) au lieu de `kitten-templates.json` en clair ; l'ancien fichier est renommé `kitten-templates.json.legacy` à la première ouverture. Le changement de mot de passe maître rechiffre les modèles.
 - Android : verrouillage automatique, comptes à rebours TOTP et délai de blocage progressif fonctionnent (repeinture demandée chaque seconde) ; le presse-papiers est effacé selon le réglage et au verrouillage ; purge de la corbeille à l'ouverture ; suppression définitive et vidage de la corbeille avec confirmation ; sauvegarde automatique et purge des anciennes sauvegardes au verrouillage ; fichier de blocage écrit de façon atomique ; générateur effacé de la mémoire ; vérification d'intégrité soumise au blocage progressif et ne comptant que les sauvegardes vérifiées.
 - Bureau : Échap ne verrouille plus pendant un dialogue ou l'éditeur ; la vérification d'intégrité suit le blocage progressif et ne compte que les sauvegardes vérifiées ; les exports (document, CSV, rapport, portable, audit) refusent d'écraser le coffre ou le dossier `kitten-backups` ; l'export KeePass CSV est protégé contre l'injection de formules.
 
-## Application Android (version mobile)
+### Application Android (version mobile, 1.0.0)
 
 - Version Android tactile (`rust/mobile/`, fonctionnalité `mobile`) : `NativeActivity`, eframe/glow, même noyau portable, mêmes 29 catalogues et même format `kitten.pmvault` que le bureau ; le coffre reste dans le dossier privé de l’application.
 - Fonctions : création et déverrouillage du coffre (même blocage progressif que le bureau), liste, recherche et filtres (tous, favoris, corbeille), détail, copie des champs dans le presse-papiers Android (JNI), affichage du mot de passe, codes TOTP (affichage, copie, ajout, modification, suppression), création/édition/favori/suppression/restauration de documents, historique et restauration de version, modèles de notes, générateur de mots de passe et de phrases, rapport de sécurité filtrable, sauvegardes (créer, lister, restaurer avec confirmation, vérifier l’intégrité), réglages (langue, thème, accent, verrouillage automatique, protection des captures d’écran par `FLAG_SECURE`) et bouton « Vérifier les mises à jour » qui ouvre la page des versions GitHub.
@@ -15,7 +17,7 @@
 - Signature release : `android/app/build.gradle` lit la clé dans `android/keystore.properties` (ignoré par git, comme `android/keystore/`) et signe `assembleRelease` (schéma v2 vérifié avec `apksigner`) ; sans ce fichier l'APK release reste non signé et le build debug ne change pas.
 - `third_party/winit-0.30.13-patched` : copie locale de winit qui quitte la boucle d’événements quand Android détruit l’Activity.
 
-## Améliorations de maintenance (portage Rust)
+### Améliorations de maintenance (portage Rust)
 
 - Interface egui découpée en modules sous `rust/desktop/` sans changement de comportement.
 - Dépendances : fonctionnalités X11/Wayland et portail D-Bus de `eframe`/`rfd` réservées aux cibles non Windows ; `chrono` remplacé par `time` ; `zbus` 5.19.2 et `zvariant` 5.15.2 (correctifs RustSec) ; audit sans vulnérabilité.

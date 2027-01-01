@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Windows-10%2F11-blue?logo=windows" alt="Windows">
   <img src="https://img.shields.io/badge/Android-8.0%2B-green?logo=android&logoColor=white" alt="Android">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
-  <img src="https://img.shields.io/badge/version-1.0.0-violet" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-violet" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/vault%20format-8-informational" alt="Vault format 8">
   <img src="https://img.shields.io/badge/languages-29%20%2B%20installer-brightgreen" alt="Languages">
 </p>
@@ -59,8 +59,8 @@ Real captures of the Windows and Android apps, with a fictitious vault.
 For regular Windows use, download the [installer or the portable
 executable](https://github.com/eldex0/Kitten-Vault/releases/latest).
 
-- **Installer** `KittenVault-1.0.0-setup-x64.exe`: per-user install by default, or all users with
-  `/ALLUSERS` (administrator). It opens `.pmvault` files on double-click, updates an existing 1.0.0
+- **Installer** `KittenVault-1.1.0-setup-x64.exe`: per-user install by default, or all users with
+  `/ALLUSERS` (administrator). It opens `.pmvault` files on double-click, updates an existing
   install and keeps vaults in `%LOCALAPPDATA%\Open Kitten\Kitten Vault\data` after uninstall. It
   follows the Windows language or accepts a code such as `/LANG=de`.
 - **Portable** `kitten-vault.exe`: the `data` folder sits next to the executable.
@@ -85,7 +85,7 @@ powershell -ExecutionPolicy Bypass -File .\installer\verify-rust-installer.ps1
 ```
 
 The build script needs Inno Setup 6.7 or 7 and writes
-`release\KittenVault-1.0.0-setup-x64.exe`. The verify script runs an install, a reinstall and an
+`release\KittenVault-1.1.0-setup-x64.exe`. The verify script runs an install, a reinstall and an
 uninstall with a test file association, a separate identity and a temporary folder with a fictitious
 vault. Run it with `-AllUsers` from an administrator PowerShell to test all-users mode.
 
@@ -170,6 +170,10 @@ The Android version is a touch-first `NativeActivity` (`rust/mobile/mod.rs`, fea
 shares the portable Rust core, the 29 language catalogs, the theme and the `kitten.pmvault` format.
 The vault stays in the app-private folder (`AndroidApp::internal_data_path()`), so Android sandboxing
 and full-disk encryption protect it.
+
+Download the signed APK (Android 8.0 or newer): [Kitten Vault Android
+1.0.0](https://github.com/eldex0/Kitten-Vault/releases/tag/android-v1.0.0). The mobile source lives
+in the `mobile` branch.
 
 | Feature | What it does |
 | --- | --- |

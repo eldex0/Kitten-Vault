@@ -1,4 +1,4 @@
-# ব্যবহারকারী নির্দেশিকা — Kitten Vault (Rust, 1.0.0)
+# ব্যবহারকারী নির্দেশিকা — Kitten Vault (Rust, 1.1.0)
 
 ![Kitten Vault](guide.svg)
 
