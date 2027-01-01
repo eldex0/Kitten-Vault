@@ -41,6 +41,19 @@
 
 ---
 
+## 🖼️ Screenshots
+
+Real captures of the Windows and Android apps, with a fictitious vault.
+
+| Windows | Android |
+| --- | --- |
+| ![Windows unlock screen](assets/screenshots/windows-unlock.png) | ![Android document list](assets/screenshots/android-documents.png) |
+| ![Windows vault overview](assets/screenshots/windows-overview.png) | ![Android account detail](assets/screenshots/android-account-detail.png) |
+| ![Windows compact document list](assets/screenshots/windows-documents.png) | ![Android tools and security report](assets/screenshots/android-tools.png) |
+| ![Windows security report](assets/screenshots/windows-security-report.png) | ![Android settings](assets/screenshots/android-settings.png) |
+
+---
+
 ## 🚀 Quick start
 
 For regular Windows use, download the [installer or the portable
