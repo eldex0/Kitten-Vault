@@ -37,7 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      # v4 no longer installs the removed legacy `tools` package.
+      - uses: android-actions/setup-android@v4
       - name: Install the Android NDK
         run: |
           yes | sdkmanager --licenses > /dev/null || true

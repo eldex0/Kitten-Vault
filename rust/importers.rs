@@ -2,7 +2,6 @@
 //! Chrome/Edge CSV and Firefox CSV. Everything runs locally.
 
 use std::collections::HashSet;
-use std::io::Cursor;
 
 use serde_json::Value;
 
@@ -362,39 +361,64 @@ pub fn parse_kdbx(bytes: &[u8], password: &str) -> Result<Vec<Document>, VaultEr
     if bytes.len() > MAX_IMPORT_BYTES || bytes.len() < 12 {
         return Err(VaultError::InvalidImport);
     }
-    let key = keepass_rs::CompositeKey::new().with_password(password.as_bytes());
-    let db = keepass_rs::open_database(Cursor::new(bytes), &key)
-        .map_err(|_| VaultError::InvalidImport)?;
-    if db.entries.len() > MAX_ROWS {
+    let key = keepass_rs::DatabaseKey::new().with_password(password);
+    let db = keepass_rs::Database::parse(bytes, key).map_err(|_| VaultError::InvalidImport)?;
+    let mut documents = Vec::new();
+    let mut seen = 0usize;
+    collect_kdbx_group(db.root(), 0, &mut seen, &mut documents)?;
+    Ok(documents)
+}
+
+/// Walks the group tree (depth limited) and converts each entry to a document.
+fn collect_kdbx_group(
+    group: keepass_rs::db::GroupRef<'_>,
+    depth: usize,
+    seen: &mut usize,
+    documents: &mut Vec<Document>,
+) -> Result<(), VaultError> {
+    const MAX_DEPTH: usize = 64;
+    if depth > MAX_DEPTH {
         return Err(VaultError::InvalidImport);
     }
-    let mut documents = Vec::new();
-    for entry in db.entries.values() {
-        if entry.is_template {
-            continue;
+    let group_title = clean_line(&group.name, 100);
+    let category = if group_title.is_empty() || group_title.eq_ignore_ascii_case("root") {
+        String::new()
+    } else {
+        group_title
+    };
+    for entry in group.entries() {
+        *seen += 1;
+        if *seen > MAX_ROWS {
+            return Err(VaultError::InvalidImport);
         }
-        let group = db
-            .find_parent_group_of_entry(&entry.id)
-            .and_then(|group_id| db.get_group(&group_id))
-            .map(|group| clean_line(&group.title, 100))
-            .filter(|title| !title.is_empty() && !title.eq_ignore_ascii_case("root"))
-            .unwrap_or_default();
-        let mut doc = base_document(&entry.title, &entry.url, &group);
-        doc.username = clean_line(entry.username.as_str(), 200);
-        doc.password = clean(entry.password.as_str(), 2000);
-        doc.notes = clean(entry.notes.as_str(), 100_000);
+        let title = entry.get_title().unwrap_or_default();
+        let url = entry.get_url().unwrap_or_default();
+        let mut doc = base_document(title, url, &category);
+        doc.username = clean_line(entry.get_username().unwrap_or_default(), 200);
+        doc.password = clean(entry.get_password().unwrap_or_default(), 2000);
+        doc.notes = clean(
+            entry.get(keepass_rs::db::fields::NOTES).unwrap_or_default(),
+            100_000,
+        );
         doc.tags = valid_tags(&entry.tags);
         let mut fields = Vec::new();
-        for field in &entry.custom_fields {
-            let name = field.name.trim();
-            let value = field.value.as_str();
+        for (name, value) in &entry.fields {
+            let name = name.trim();
+            if keepass_rs::db::fields::KNOWN_FIELDS
+                .iter()
+                .any(|known| known.eq_ignore_ascii_case(name))
+            {
+                continue;
+            }
+            let protected = value.is_protected();
+            let value = value.get();
             if name.eq_ignore_ascii_case("otp") || name.eq_ignore_ascii_case("totp") {
-                set_totp(&mut doc, value, &entry.title);
+                set_totp(&mut doc, value, title);
             } else if !name.is_empty() {
                 fields.push(CustomField {
                     name: clean_line(name, 100),
                     value: clean(value, 20_000),
-                    kind: if field.is_protected {
+                    kind: if protected {
                         FieldKind::Hidden
                     } else {
                         FieldKind::Text
@@ -405,7 +429,10 @@ pub fn parse_kdbx(bytes: &[u8], password: &str) -> Result<Vec<Document>, VaultEr
         set_fields(&mut doc, fields);
         documents.push(doc);
     }
-    Ok(documents)
+    for child in group.groups() {
+        collect_kdbx_group(child, depth + 1, seen, documents)?;
+    }
+    Ok(())
 }
 
 /// Dispatches to the selected import preset.
@@ -511,32 +538,22 @@ mod tests {
 
     #[test]
     fn kdbx_round_trip_imports_entries() {
-        use keepass_rs::{
-            CompositeKey, Database, DatabaseVersion, Entry, Group, NodeId, ProtectedString,
-            save_database,
-        };
-        let mut db = Database::new(DatabaseVersion::KDBX4);
-        let root = Group::new(NodeId::new_uuid());
-        let root_id = root.id;
-        db.groups.insert(root.id, root);
-        db.root_group_id = Some(root_id);
-        let mut group = Group::new(NodeId::new_uuid());
-        group.title = "Travail".into();
-        let group_id = group.id;
-        db.groups.insert(group_id, group);
-        db.groups
-            .get_mut(&root_id)
-            .unwrap()
-            .add_child_group(group_id);
-        let mut entry = Entry::new(NodeId::new_uuid());
-        entry.title = "KeePass Test".into();
-        entry.username = ProtectedString::new_protected("user");
-        entry.password = ProtectedString::new_protected("pass");
-        entry.url = "https://keepass.test".into();
-        db.add_entry(entry, &group_id);
-        let key = CompositeKey::new().with_password(b"master");
+        use keepass_rs::DatabaseKey;
+        use keepass_rs::db::fields;
+        let mut db = keepass_rs::Database::new();
+        {
+            let mut root = db.root_mut();
+            let mut group = root.add_group();
+            group.name = "Travail".into();
+            let mut entry = group.add_entry();
+            entry.set_unprotected(fields::TITLE, "KeePass Test");
+            entry.set_protected(fields::USERNAME, "user");
+            entry.set_protected(fields::PASSWORD, "pass");
+            entry.set_unprotected(fields::URL, "https://keepass.test");
+        }
+        let key = DatabaseKey::new().with_password("master");
         let mut bytes = Vec::new();
-        save_database(&mut bytes, &db, &key).unwrap();
+        db.save(&mut bytes, key).unwrap();
         let docs = parse_kdbx(&bytes, "master").unwrap();
         assert_eq!(docs.len(), 1);
         assert_eq!(docs[0].site, "KeePass Test");

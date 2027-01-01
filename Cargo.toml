@@ -28,7 +28,8 @@ data-encoding = "2"
 encoding_rs = "0.8"
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "webp"] }
-keepass-rs = "0.2"
+# Maintained fork of keepass-rs: drops the unmaintained rsa/quick-xml 0.37 stack.
+keepass-rs = { package = "foldpass-keepass-rs", version = "0.5", features = ["save_kdbx4"] }
 percent-encoding = "2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 raw-window-handle = "0.6"
