@@ -900,37 +900,84 @@ fn install_fonts(context: &Context, font_size: f32, language: &str) {
     context.set_style(style);
 }
 
-/// Adds Windows fonts that cover Arabic, Indic, East Asian, and Thai scripts.
+/// Adds system fonts that cover Arabic, Indic, East Asian, and Thai scripts.
 fn append_system_fonts(fonts: &mut FontDefinitions, language: &str) {
-    let Some(root) = std::env::var_os("SystemRoot") else {
-        return;
-    };
-    let root = std::path::Path::new(&root).join("Fonts");
-    let mut candidates = [
-        ("windows-segoe", "segoeui.ttf", 0),
-        ("windows-nirmala", "Nirmala.ttc", 0),
-        ("windows-yahei", "msyh.ttc", 0),
-        ("windows-yu-gothic", "YuGothR.ttc", 0),
-        ("windows-malgun", "malgun.ttf", 0),
-        ("windows-leelawadee", "LeelawUI.ttf", 0),
-    ];
-    let preferred = match language {
-        "ja" => "windows-yu-gothic",
-        "ko" => "windows-malgun",
-        "th" => "windows-leelawadee",
-        "zh" => "windows-yahei",
-        _ => "windows-segoe",
-    };
-    candidates.sort_by_key(|(name, _, _)| *name != preferred);
-    for (name, file, index) in candidates {
-        let Ok(bytes) = std::fs::read(root.join(file)) else {
-            continue;
+    #[cfg(target_os = "android")]
+    {
+        let _ = language;
+        // Android ships Noto fonts in /system/fonts.
+        // Recent Android images ship variable fonts named `*-VF.ttf` for some
+        // scripts, so each script lists the file names to try in order.
+        for (name, files) in [
+            (
+                "android-arabic",
+                &[
+                    "NotoNaskhArabic-Regular.ttf",
+                    "NotoNaskhArabicUI-Regular.ttf",
+                ][..],
+            ),
+            (
+                "android-devanagari",
+                &[
+                    "NotoSansDevanagari-Regular.ttf",
+                    "NotoSansDevanagari-VF.ttf",
+                ][..],
+            ),
+            (
+                "android-bengali",
+                &["NotoSansBengali-Regular.ttf", "NotoSansBengali-VF.ttf"][..],
+            ),
+            ("android-thai", &["NotoSansThai-Regular.ttf"][..]),
+            ("android-cjk", &["NotoSansCJK-Regular.ttc"][..]),
+        ] {
+            let Some(bytes) = files
+                .iter()
+                .find_map(|file| std::fs::read(format!("/system/fonts/{file}")).ok())
+            else {
+                continue;
+            };
+            fonts
+                .font_data
+                .insert(name.to_owned(), Arc::new(FontData::from_owned(bytes)));
+            fonts
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .push(name.to_owned());
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let Some(root) = std::env::var_os("SystemRoot") else {
+            return;
         };
-        let mut data = FontData::from_owned(bytes);
-        data.index = index;
-        fonts.font_data.insert(name.to_owned(), Arc::new(data));
-        for family in fonts.families.values_mut() {
-            family.push(name.to_owned());
+        let root = std::path::Path::new(&root).join("Fonts");
+        let mut candidates = [
+            ("windows-segoe", "segoeui.ttf", 0),
+            ("windows-nirmala", "Nirmala.ttc", 0),
+            ("windows-yahei", "msyh.ttc", 0),
+            ("windows-yu-gothic", "YuGothR.ttc", 0),
+            ("windows-malgun", "malgun.ttf", 0),
+            ("windows-leelawadee", "LeelawUI.ttf", 0),
+        ];
+        let preferred = match language {
+            "ja" => "windows-yu-gothic",
+            "ko" => "windows-malgun",
+            "th" => "windows-leelawadee",
+            "zh" => "windows-yahei",
+            _ => "windows-segoe",
+        };
+        candidates.sort_by_key(|(name, _, _)| *name != preferred);
+        for (name, file, index) in candidates {
+            let Ok(bytes) = std::fs::read(root.join(file)) else {
+                continue;
+            };
+            let mut data = FontData::from_owned(bytes);
+            data.index = index;
+            fonts.font_data.insert(name.to_owned(), Arc::new(data));
+            for family in fonts.families.values_mut() {
+                family.push(name.to_owned());
+            }
         }
     }
 }

@@ -1,3 +1,5 @@
+extern crate self as kitten_vault;
+
 pub mod audit;
 pub mod breach;
 mod crypto;
@@ -44,6 +46,23 @@ pub use vault::{
     HistoryItem, Kind, LabelField, Totp, Vault, VaultError, VaultFile, changed_fields,
     document_diffs, history_matches, migrate_v7, password_age_days,
 };
+
+// Touch interface for Android phones. It shares the same catalogs, theme and
+// portable vault core as the desktop application.
+#[cfg(feature = "mobile")]
+#[path = "i18n.rs"]
+pub mod i18n;
+#[cfg(feature = "mobile")]
+#[path = "icons.rs"]
+pub mod icons;
+#[cfg(feature = "mobile")]
+pub mod mobile;
+#[cfg(feature = "mobile")]
+#[path = "rtl.rs"]
+mod rtl;
+#[cfg(feature = "mobile")]
+#[path = "theme.rs"]
+pub mod theme;
 
 /// Local password strength estimate, on a scale from 0 to 8.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

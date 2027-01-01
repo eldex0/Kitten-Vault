@@ -1977,6 +1977,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 name = "kitten-vault"
 version = "1.0.0"
 dependencies = [
+ "android-activity",
  "arboard",
  "argon2",
  "base64",
@@ -1986,6 +1987,7 @@ dependencies = [
  "encoding_rs",
  "hex",
  "image",
+ "jni",
  "keepass-rs",
  "percent-encoding",
  "pulldown-cmark",
@@ -4398,8 +4400,6 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d"
 dependencies = [
  "ahash",
  "android-activity",

@@ -3,3 +3,9 @@
 /data/
 *.pmvault
 *.pmvault.lock
+
+# Android build output
+/android/.gradle/
+/android/app/build/
+/android/app/src/main/jniLibs/
+/android/local.properties

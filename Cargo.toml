@@ -8,13 +8,19 @@ default-run = "kitten-vault"
 
 [lib]
 path = "rust/lib.rs"
+# `cdylib` provides `libkitten_vault.so` for the Android NativeActivity.
+crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "kitten-vault"
 path = "rust/main.rs"
 
+[features]
+# Touch interface for Android phones. Reuses the portable vault core and the
+# same `.pmvault` format. Enabled by the Android build.
+mobile = []
+
 [dependencies]
-arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 argon2 = { version = "0.5.3", features = ["zeroize"] }
 base64 = "0.22"
 csv = "1.4"
@@ -40,13 +46,22 @@ uuid = { version = "1", features = ["v4"] }
 zeroize = { version = "1", features = ["derive"] }
 
 [target.'cfg(windows)'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 # Windows uses native file dialogs and a glow surface: no X11/Wayland or D-Bus portal.
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "accesskit"] }
 rfd = { version = "0.15.4", default-features = false }
 windows = { version = "0.61", features = ["Security_Credentials_UI"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Networking_WinHttp", "Win32_Security", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
-[target.'cfg(not(windows))'.dependencies]
+[target.'cfg(target_os = "android")'.dependencies]
+# NativeActivity entry point, glow surface, no desktop file dialogs.
+android-activity = { version = "0.6", features = ["native-activity"] }
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
+# System clipboard bridge (ClipboardManager.setPrimaryClip).
+jni = "0.22"
+
+[target.'cfg(all(not(windows), not(target_os = "android")))'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "accesskit", "x11", "wayland"] }
 rfd = { version = "0.15.4", default-features = false, features = ["xdg-portal", "async-std"] }
 
@@ -55,3 +70,9 @@ opt-level = 3
 
 [profile.dev.package.blake2]
 opt-level = 3
+
+# winit 0.30.13 does not exit its event loop when the Android Activity is
+# destroyed, so the app hangs when Android relaunches it. See
+# `third_party/winit-0.30.13-patched/src/platform_impl/android/mod.rs`.
+[patch.crates-io]
+winit = { path = "third_party/winit-0.30.13-patched" }
