@@ -283,14 +283,16 @@ pub fn export_keepass_csv(entries: &[crate::Document]) -> Result<String, crate::
         .iter()
         .filter(|document| document.kind == crate::Kind::Account)
     {
+        // Metadata cells are neutralized against spreadsheet formulas; the
+        // password column stays exact.
         writer
             .write_record([
-                document.category.as_str(),
-                document.site.as_str(),
-                document.username.as_str(),
+                csv_formula_safe(&document.category).as_ref(),
+                csv_formula_safe(&document.site).as_ref(),
+                csv_formula_safe(&document.username).as_ref(),
                 document.password.as_str(),
-                document.url.as_str(),
-                document.notes.as_str(),
+                csv_formula_safe(&document.url).as_ref(),
+                csv_formula_safe(&document.notes).as_ref(),
             ])
             .map_err(|_| crate::VaultError::Crypto)?;
     }

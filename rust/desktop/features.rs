@@ -76,7 +76,8 @@ impl FeatureState {
             saved_filters_path,
             search_history: Vec::new(),
             save_filter_name: String::new(),
-            templates: TemplateStore::load(&templates_path),
+            // Templates now live encrypted in the vault (see Workspace::new).
+            templates: TemplateStore::default(),
             templates_path,
             template_name: String::new(),
             template_title: String::new(),
@@ -398,6 +399,7 @@ pub(super) fn editor_extras(
     lang: &str,
     document: &mut Document,
     fx: &mut FeatureState,
+    vault: &mut Vault,
 ) -> Option<WorkspaceAction> {
     let palette = theme::palette_of(ui.ctx());
     let mut action = None;
@@ -506,8 +508,8 @@ pub(super) fn editor_extras(
         }
         if let Some(name) = remove {
             fx.templates.remove(&name);
-            if let Err(error) = fx.templates.save(&fx.templates_path) {
-                fx.template_message = Some(error);
+            if let Err(error) = vault.save_templates(&fx.templates.templates) {
+                fx.template_message = Some(error.to_string());
             }
         }
         ui.add_space(4.0);
@@ -538,8 +540,8 @@ pub(super) fn editor_extras(
                 category: fx.template_category.trim().to_owned(),
             };
             if fx.templates.upsert(template).is_ok() {
-                if let Err(error) = fx.templates.save(&fx.templates_path) {
-                    fx.template_message = Some(error);
+                if let Err(error) = vault.save_templates(&fx.templates.templates) {
+                    fx.template_message = Some(error.to_string());
                 } else {
                     fx.template_message = Some(t(lang, "Modèle enregistré.").to_owned());
                 }

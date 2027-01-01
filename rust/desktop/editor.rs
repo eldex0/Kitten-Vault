@@ -114,6 +114,7 @@ pub(super) fn editor(
     spell_results: &mut Option<Vec<String>>,
     spell_french: &mut bool,
     fx: &mut FeatureState,
+    vault: &mut Vault,
 ) -> Option<WorkspaceAction> {
     let palette = theme::palette_of(ui.ctx());
     let mut action = None;
@@ -474,7 +475,7 @@ pub(super) fn editor(
                 );
             }
         }
-        if let Some(extra_action) = features::editor_extras(ui, lang, document, fx) {
+        if let Some(extra_action) = features::editor_extras(ui, lang, document, fx, vault) {
             action = Some(extra_action);
         }
         ui.add_space(12.0);

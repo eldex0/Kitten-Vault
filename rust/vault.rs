@@ -16,6 +16,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::{
     crypto::{self, Keys},
     storage::{self, Fingerprint},
+    templates::NoteTemplate,
     time_util,
 };
 
@@ -987,6 +988,31 @@ impl Vault {
     pub fn profile(&self) -> &str {
         &self.profile
     }
+
+    /// User note templates, stored encrypted in the active profile record.
+    pub fn templates(&self) -> Vec<NoteTemplate> {
+        self.file.envelope["profiles"]
+            .get(&self.profile)
+            .and_then(|record| record.get("templates"))
+            .and_then(Value::as_str)
+            .and_then(|token| self.keys.decrypt::<Vec<NoteTemplate>>(token).ok())
+            .unwrap_or_default()
+    }
+
+    /// Replaces the note templates of the active profile. Up to 50 templates.
+    pub fn save_templates(&mut self, templates: &[NoteTemplate]) -> Result<(), VaultError> {
+        self.require_writable()?;
+        let list: Vec<NoteTemplate> = templates.iter().take(50).cloned().collect();
+        let token = self.keys.encrypt(&list)?;
+        let mut envelope = self.file.envelope.clone();
+        let record = envelope["profiles"]
+            .get_mut(&self.profile)
+            .and_then(Value::as_object_mut)
+            .ok_or(VaultError::Corrupt)?;
+        record.insert("templates".into(), token);
+        self.commit_envelope(envelope, &timestamp())?;
+        Ok(())
+    }
     pub fn is_read_only(&self) -> bool {
         self.read_only
     }
@@ -1069,6 +1095,12 @@ impl Vault {
         )?;
         let mut updated = record.clone();
         updated.extend(changes);
+        // Re-encrypt the templates (if any) with the new password's keys.
+        if let Some(token) = record.get("templates").and_then(Value::as_str)
+            && let Ok(templates) = self.keys.decrypt::<Vec<NoteTemplate>>(token)
+        {
+            updated.insert("templates".into(), keys.encrypt(&templates)?);
+        }
         keys.sign_profile(&mut updated)?;
         self.backup_before("password")?;
         let mut envelope = self.file.envelope.clone();
@@ -1935,6 +1967,16 @@ impl Vault {
         }
         file.unlock(profile, password, true)?;
         Ok(())
+    }
+
+    /// Number of backups that decrypt and validate with the open profile's keys.
+    pub fn verified_backup_count(&self) -> usize {
+        self.list_backups()
+            .into_iter()
+            .filter(|backup| {
+                backup.valid && self.test_backup_with_current_keys(&backup.path).is_ok()
+            })
+            .count()
     }
 
     /// Copies backups to a chosen folder (USB, network share or sync folder).

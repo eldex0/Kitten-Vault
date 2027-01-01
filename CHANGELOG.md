@@ -1,5 +1,11 @@
 # Changelog
 
+## Correctifs de sécurité et de fiabilité
+
+- Modèles de notes chiffrés dans le coffre (jeton `templates` du profil) au lieu de `kitten-templates.json` en clair ; l'ancien fichier est renommé `kitten-templates.json.legacy` à la première ouverture. Le changement de mot de passe maître rechiffre les modèles.
+- Android : verrouillage automatique, comptes à rebours TOTP et délai de blocage progressif fonctionnent (repeinture demandée chaque seconde) ; le presse-papiers est effacé selon le réglage et au verrouillage ; purge de la corbeille à l'ouverture ; suppression définitive et vidage de la corbeille avec confirmation ; sauvegarde automatique et purge des anciennes sauvegardes au verrouillage ; fichier de blocage écrit de façon atomique ; générateur effacé de la mémoire ; vérification d'intégrité soumise au blocage progressif et ne comptant que les sauvegardes vérifiées.
+- Bureau : Échap ne verrouille plus pendant un dialogue ou l'éditeur ; la vérification d'intégrité suit le blocage progressif et ne compte que les sauvegardes vérifiées ; les exports (document, CSV, rapport, portable, audit) refusent d'écraser le coffre ou le dossier `kitten-backups` ; l'export KeePass CSV est protégé contre l'injection de formules.
+
 ## Application Android (version mobile)
 
 - Version Android tactile (`rust/mobile/`, fonctionnalité `mobile`) : `NativeActivity`, eframe/glow, même noyau portable, mêmes 29 catalogues et même format `kitten.pmvault` que le bureau ; le coffre reste dans le dossier privé de l’application.

@@ -172,6 +172,12 @@ impl Locked {
         self.retry_at = None;
         save_lockout(path, 0, None);
     }
+
+    /// Clears only the waiting period. The failure count stays until a successful unlock.
+    fn clear_retry(&mut self, path: &Path) {
+        self.retry_at = None;
+        save_lockout(path, self.failures, None);
+    }
 }
 
 fn lockout_path(vault_path: &Path) -> PathBuf {
@@ -221,7 +227,12 @@ fn save_lockout(vault_path: &Path, failures: u8, retry_at: Option<Instant>) {
     })) else {
         return;
     };
-    let _ = std::fs::write(lockout_path(vault_path), bytes);
+    let parent = vault_path.parent().unwrap_or_else(|| Path::new("."));
+    if let Ok(mut staged) = tempfile::NamedTempFile::new_in(parent)
+        && std::io::Write::write_all(&mut staged, &bytes).is_ok()
+    {
+        let _ = staged.persist(lockout_path(vault_path));
+    }
 }
 
 struct Editor {
@@ -269,6 +280,9 @@ pub struct MobileApp {
     verify_password: Zeroizing<String>,
     verify_message: Option<String>,
     pending_backup: Option<String>,
+    pending_delete: Option<String>,
+    pending_empty_trash: bool,
+    clipboard_until: Option<Instant>,
     /// Only read on Android, where FLAG_SECURE is applied.
     #[allow(dead_code)]
     secure_applied: Option<bool>,
@@ -365,6 +379,9 @@ impl MobileApp {
             verify_password: Zeroizing::default(),
             verify_message: None,
             pending_backup: None,
+            pending_delete: None,
+            pending_empty_trash: false,
+            clipboard_until: None,
             secure_applied: None,
             last_activity: Instant::now(),
         };
@@ -412,7 +429,21 @@ impl MobileApp {
     }
 
     fn lock(&mut self) {
-        self.vault = None;
+        // Clear the clipboard on lock, as the desktop build does.
+        if self.clipboard_until.take().is_some() {
+            #[cfg(target_os = "android")]
+            {
+                let _ = android::clear_clipboard();
+            }
+        }
+        if let Some(vault) = self.vault.take() {
+            // Safety copy before the keys leave memory (also covers app exit).
+            if !vault.is_read_only() {
+                let _ = vault.create_backup("lock");
+                let _ = vault.cleanup_backups_with_days(self.settings.backup_retention as usize, 0);
+            }
+            drop(vault);
+        }
         self.screen = Screen::Documents;
         self.tab = Tab::All;
         self.selected = None;
@@ -421,13 +452,21 @@ impl MobileApp {
         self.query.clear();
         self.status = None;
         self.lock_notice = None;
-        self.gen_result = None;
+        if let Some(result) = self.gen_result.take() {
+            let mut result = result;
+            result.zeroize();
+        }
+        for item in &mut self.gen_history {
+            item.zeroize();
+        }
         self.gen_history.clear();
         self.report_filter.clear();
         self.backups.clear();
         self.verify_password.clear();
         self.verify_message = None;
         self.pending_backup = None;
+        self.pending_delete = None;
+        self.pending_empty_trash = false;
         let mut locked = Locked::new(&self.path);
         if self.settings.remember_last_profile
             && let Some(last) = self
@@ -494,7 +533,12 @@ impl MobileApp {
         let result = VaultFile::read(&self.path)
             .and_then(|file| file.unlock(&profile, &self.locked.password, false));
         match result {
-            Ok(vault) => {
+            Ok(mut vault) => {
+                let _ = vault.purge_trash(self.settings.trash_retention_days);
+                kitten_vault::templates::migrate_legacy_to_vault(&mut vault, &self.templates_path);
+                self.templates = TemplateStore {
+                    templates: vault.templates(),
+                };
                 self.profile_book.record_open(&self.path, &profile);
                 let _ = self.profile_book.save(&self.profile_book_path);
                 self.locked.password.clear();
@@ -695,6 +739,10 @@ impl MobileApp {
         let copied = android::set_clipboard(&translated, value);
         #[cfg(not(target_os = "android"))]
         let copied = true;
+        if copied {
+            self.clipboard_until =
+                Some(Instant::now() + Duration::from_secs(self.settings.clipboard_clear_seconds));
+        }
         self.status = Some(if copied {
             format!("{translated} ✓")
         } else {
@@ -713,6 +761,29 @@ impl MobileApp {
             } else {
                 // Retry on the next frame only while the Activity is not ready yet.
                 self.secure_applied = None;
+            }
+        }
+
+        // Keep a one-second heartbeat while the vault is open (auto-lock timer,
+        // TOTP countdown) or while an unlock delay is running. egui only
+        // repaints on input otherwise, so without this nothing would tick.
+        if self.vault.is_some() || self.locked.retry_at.is_some() {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        }
+        if let Some(until) = self.clipboard_until
+            && Instant::now() >= until
+        {
+            #[cfg(target_os = "android")]
+            {
+                let _ = android::clear_clipboard();
+            }
+            self.clipboard_until = None;
+            if self
+                .status
+                .as_deref()
+                .is_some_and(|status| status.ends_with('✓'))
+            {
+                self.status = None;
             }
         }
 
@@ -1098,6 +1169,27 @@ impl MobileApp {
             ui.label(RichText::new(message).color(palette.muted));
             return;
         }
+        let mut cancel_empty = false;
+        let mut confirm_empty = false;
+        if self.tab == Tab::Trash {
+            if self.pending_empty_trash {
+                ui.label(RichText::new(self.tr("Vider la corbeille ?")).color(palette.text));
+                ui.horizontal(|ui| {
+                    if ui.button(self.tr("Confirmer")).clicked() {
+                        confirm_empty = true;
+                    }
+                    if ui.button(self.tr("Annuler")).clicked() {
+                        cancel_empty = true;
+                    }
+                });
+            } else if ui.button(self.tr("Vider la corbeille")).clicked() {
+                self.pending_empty_trash = true;
+            }
+            ui.add_space(8.0);
+        }
+        let mut pending_delete: Option<String> = None;
+        let mut delete_now: Option<String> = None;
+        let mut cancel_delete = false;
         ScrollArea::vertical()
             .auto_shrink([false; 2])
             .show(ui, |ui| {
@@ -1132,8 +1224,20 @@ impl MobileApp {
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
                                     |ui| {
-                                        if ui.button(self.tr("Restaurer")).clicked() {
-                                            restore = true;
+                                        if self.pending_delete.as_deref() == Some(doc.id.as_str()) {
+                                            if ui.button(self.tr("Confirmer")).clicked() {
+                                                delete_now = Some(doc.id.clone());
+                                            }
+                                            if ui.button(self.tr("Annuler")).clicked() {
+                                                cancel_delete = true;
+                                            }
+                                        } else {
+                                            if ui.button(self.tr("Supprimer")).clicked() {
+                                                pending_delete = Some(doc.id.clone());
+                                            }
+                                            if ui.button(self.tr("Restaurer")).clicked() {
+                                                restore = true;
+                                            }
                                         }
                                     },
                                 );
@@ -1167,6 +1271,38 @@ impl MobileApp {
                     ui.add_space(8.0);
                 }
             });
+        if cancel_empty {
+            self.pending_empty_trash = false;
+        }
+        if confirm_empty {
+            let outcome = self.vault.as_mut().map(Vault::empty_trash);
+            match outcome {
+                Some(Ok(())) => {
+                    self.pending_empty_trash = false;
+                    self.pending_delete = None;
+                    self.status = None;
+                }
+                Some(Err(error)) => self.status = Some(error_text(self.language, &error)),
+                None => {}
+            }
+        }
+        if cancel_delete {
+            self.pending_delete = None;
+        }
+        if let Some(id) = pending_delete {
+            self.pending_delete = Some(id);
+        }
+        if let Some(id) = delete_now
+            && let Some(vault) = self.vault.as_mut()
+        {
+            match vault.permanently_delete(&id) {
+                Ok(()) => {
+                    self.pending_delete = None;
+                    self.status = None;
+                }
+                Err(error) => self.status = Some(error_text(self.language, &error)),
+            }
+        }
     }
 
     fn render_detail(&mut self, ui: &mut Ui) {
@@ -1712,8 +1848,8 @@ impl MobileApp {
         }
         if let Some(name) = remove_template {
             self.templates.remove(&name);
-            if let Err(error) = self.templates.save(&self.templates_path) {
-                self.status = Some(error);
+            if let Err(error) = self.persist_templates() {
+                self.status = Some(error_text(self.language, &error));
             }
         }
         if save_template {
@@ -1725,14 +1861,14 @@ impl MobileApp {
             });
             if let Some(template) = template {
                 if self.templates.upsert(template).is_ok() {
-                    match self.templates.save(&self.templates_path) {
+                    match self.persist_templates() {
                         Ok(()) => {
                             if let Some(editor) = self.editor.as_mut() {
                                 editor.template_name.clear();
                             }
                             self.status = Some(self.tr("Modèle enregistré."));
                         }
-                        Err(error) => self.status = Some(error),
+                        Err(error) => self.status = Some(error_text(self.language, &error)),
                     }
                 } else {
                     self.status = Some(self.tr("Nom de modèle requis (60 caractères maximum)."));
@@ -1760,10 +1896,26 @@ impl MobileApp {
     }
 
     fn remember_generated(&mut self, value: String) {
-        self.gen_result = Some(value.clone());
+        if let Some(old) = self.gen_result.replace(value.clone()) {
+            let mut old = old;
+            old.zeroize();
+        }
         self.gen_history.retain(|item| *item != value);
         self.gen_history.insert(0, value);
-        self.gen_history.truncate(10);
+        if self.gen_history.len() > 10 {
+            let mut dropped = self.gen_history.split_off(10);
+            for item in &mut dropped {
+                item.zeroize();
+            }
+        }
+    }
+
+    /// Saves the in-memory templates into the encrypted vault profile.
+    fn persist_templates(&mut self) -> Result<(), VaultError> {
+        let Some(vault) = self.vault.as_mut() else {
+            return Ok(());
+        };
+        vault.save_templates(&self.templates.templates)
     }
 
     fn render_tools(&mut self, ui: &mut Ui) {
@@ -2130,8 +2282,13 @@ impl MobileApp {
             }
             let clear_label = self.tr("Effacer l’historique");
             if ui.button(clear_label).clicked() {
+                for item in &mut self.gen_history {
+                    item.zeroize();
+                }
                 self.gen_history.clear();
-                self.gen_result = None;
+                if let Some(mut result) = self.gen_result.take() {
+                    result.zeroize();
+                }
             }
         }
     }
@@ -2185,26 +2342,38 @@ impl MobileApp {
         );
         ui.add_space(6.0);
         if action_button(ui, &verify_heading, false, &palette) {
-            let profile = self
-                .vault
-                .as_ref()
-                .map(|vault| vault.profile().to_owned())
-                .unwrap_or_default();
-            match VaultFile::read(&self.path)
-                .and_then(|file| file.unlock(&profile, &self.verify_password, true))
-            {
-                Ok(vault) => {
-                    self.verify_password.clear();
-                    self.verify_message = Some(self.trf(
-                        "Intégrité vérifiée : {} document(s), {} sauvegarde(s).",
-                        &[
-                            &vault.entries().len().to_string(),
-                            &vault.list_backups().len().to_string(),
-                        ],
-                    ));
-                }
-                Err(error) => {
-                    self.verify_message = Some(error_text(self.language, &error));
+            // Same failure counter and delay as the unlock screen.
+            let waiting = self.locked.retry_at.filter(|until| *until > Instant::now());
+            if let Some(wait) = waiting {
+                let seconds = wait.saturating_duration_since(Instant::now()).as_secs() + 1;
+                self.verify_message =
+                    Some(self.trf("Réessayez dans {} s", &[&seconds.to_string()]));
+            } else {
+                self.locked.clear_retry(&self.path);
+                let profile = self
+                    .vault
+                    .as_ref()
+                    .map(|vault| vault.profile().to_owned())
+                    .unwrap_or_default();
+                match VaultFile::read(&self.path)
+                    .and_then(|file| file.unlock(&profile, &self.verify_password, true))
+                {
+                    Ok(vault) => {
+                        self.verify_password.clear();
+                        self.verify_message = Some(self.trf(
+                            "Intégrité vérifiée : {} document(s), {} sauvegarde(s).",
+                            &[
+                                &vault.entries().len().to_string(),
+                                &vault.verified_backup_count().to_string(),
+                            ],
+                        ));
+                    }
+                    Err(error) => {
+                        if matches!(error, VaultError::WrongPassword) {
+                            self.locked.record_failure(&self.path);
+                        }
+                        self.verify_message = Some(error_text(self.language, &error));
+                    }
                 }
             }
         }

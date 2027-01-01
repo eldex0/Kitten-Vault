@@ -32,6 +32,16 @@ fn running_app() -> Option<android_activity::AndroidApp> {
 /// `ClipboardManager.setPrimaryClip`). Returns `false` when the handles are
 /// missing or a JNI call fails.
 pub(crate) fn set_clipboard(label: &str, text: &str) -> bool {
+    set_clip_text(label, text)
+}
+
+/// Replaces the clipboard content with an empty text clip, which effectively
+/// clears it on every supported Android version.
+pub(crate) fn clear_clipboard() -> bool {
+    set_clip_text("", "")
+}
+
+fn set_clip_text(label: &str, text: &str) -> bool {
     let vm_ptr = VM.load(Ordering::Relaxed);
     let activity_ptr = ACTIVITY.load(Ordering::Relaxed);
     if vm_ptr == 0 || activity_ptr == 0 {

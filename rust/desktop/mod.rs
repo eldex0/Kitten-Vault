@@ -347,13 +347,17 @@ struct Workspace {
 }
 
 impl Workspace {
-    fn new(vault: Vault) -> Self {
+    fn new(mut vault: Vault) -> Self {
         let settings_path = Settings::path_for(vault.path());
-        let fx = FeatureState::load(
+        let mut fx = FeatureState::load(
             vault.path(),
             &settings_path,
             &ProfileBook::load(&ProfileBook::path_for(&settings_path)),
         );
+        kitten_vault::templates::migrate_legacy_to_vault(&mut vault, &fx.templates_path);
+        fx.templates = kitten_vault::TemplateStore {
+            templates: vault.templates(),
+        };
         Self {
             vault,
             filter: Zeroizing::default(),
@@ -459,12 +463,14 @@ impl Workspace {
                 return true;
             }
         }
+        let dialog_or_editor = self.modal_open() || self.edit.is_some();
         ctx.input(|input| {
             if input.focused && !input.events.is_empty() {
                 self.last_activity = Instant::now();
             }
             (settings.lock_on_minimize && input.viewport().minimized == Some(true))
                 || (input.key_pressed(egui::Key::Escape)
+                    && !dialog_or_editor
                     && self.confirm.is_none()
                     && self.backup_test.is_none()
                     && self.verify_form.is_none()
@@ -1672,6 +1678,9 @@ impl Desktop {
                             let Some(path) = picked else {
                                 return Ok(false);
                             };
+                            if !export_target_allowed(&path, workspace.vault.path()) {
+                                return Err(VaultError::Conflict);
+                            }
                             let csv = export_accounts_csv(workspace.vault.entries())?;
                             write_atomic(&path, csv.as_bytes())?;
                             Ok(true)
@@ -1842,6 +1851,10 @@ impl Desktop {
                 let Some(path) = picked else {
                     return;
                 };
+                if !export_target_allowed(&path, workspace.vault.path()) {
+                    self.status = Some((VaultError::Conflict.to_string(), true));
+                    return;
+                }
                 match write_atomic(&path, content.as_bytes()) {
                     Ok(()) => {
                         workspace.export_doc = None;
@@ -2143,6 +2156,10 @@ impl Desktop {
                 let Some(path) = picked else {
                     return;
                 };
+                if !export_target_allowed(&path, workspace.vault.path()) {
+                    self.status = Some((VaultError::Conflict.to_string(), true));
+                    return;
+                }
                 match write_atomic(&path, report_as_text(&rows, &breaches).as_bytes()) {
                     Ok(()) => {
                         self.status = Some((t(lang, "Rapport exporté.").to_owned(), false));
@@ -2301,6 +2318,19 @@ impl Desktop {
                 let Some(form) = workspace.verify_form.take() else {
                     return;
                 };
+                // Same failure counter and delay as the unlock screen.
+                if let Some(wait) = self.locked.retry_at {
+                    if wait > Instant::now() {
+                        let seconds = wait.saturating_duration_since(Instant::now()).as_secs() + 1;
+                        workspace.verify_form = Some(form);
+                        self.status = Some((
+                            tf(lang, "Réessayez dans {} s", &[&seconds.to_string()]),
+                            true,
+                        ));
+                        return;
+                    }
+                    self.locked.clear_retry();
+                }
                 let path = workspace.vault.path().to_path_buf();
                 match VaultFile::read(&path)
                     .and_then(|file| file.unlock(&form.profile, &form.password, true))
@@ -2312,7 +2342,7 @@ impl Desktop {
                                 "Intégrité vérifiée : {} document(s), {} sauvegarde(s).",
                                 &[
                                     &vault.entries().len().to_string(),
-                                    &vault.list_backups().len().to_string(),
+                                    &vault.verified_backup_count().to_string(),
                                 ],
                             ),
                             false,
@@ -2321,6 +2351,9 @@ impl Desktop {
                         Ok(())
                     }
                     Err(error) => {
+                        if matches!(error, VaultError::WrongPassword) {
+                            self.locked.record_failure();
+                        }
                         workspace.verify_form = Some(form);
                         Err(error)
                     }
@@ -2343,6 +2376,10 @@ impl Desktop {
                 let Some(path) = picked else {
                     return;
                 };
+                if !export_target_allowed(&path, workspace.vault.path()) {
+                    self.status = Some((VaultError::Conflict.to_string(), true));
+                    return;
+                }
                 let entries: Vec<Document> = ids
                     .iter()
                     .filter_map(|id| {
@@ -2690,6 +2727,10 @@ impl Desktop {
                 let Some(path) = picked else {
                     return;
                 };
+                if !export_target_allowed(&path, workspace.vault.path()) {
+                    self.status = Some((VaultError::Conflict.to_string(), true));
+                    return;
+                }
                 match write_atomic(&path, audit::as_text(&entries).as_bytes()) {
                     Ok(()) => {
                         self.status = Some((t(lang, "Journal exporté.").to_owned(), false));

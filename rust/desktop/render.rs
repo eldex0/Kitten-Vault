@@ -584,6 +584,7 @@ impl Desktop {
                                             &mut workspace.spell_results,
                                             &mut workspace.spell_french,
                                             &mut workspace.fx,
+                                            &mut workspace.vault,
                                         );
                                         action = action.take().or(editor_action);
                                     });

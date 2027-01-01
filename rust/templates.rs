@@ -2,9 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct NoteTemplate {
     pub name: String,
     pub title: String,
@@ -126,6 +127,23 @@ impl TemplateStore {
     pub fn remove(&mut self, name: &str) {
         self.templates.retain(|template| template.name != name);
     }
+}
+
+/// Moves the legacy plaintext `kitten-templates.json` file into the encrypted
+/// vault profile. The old file is renamed to `.legacy` after a successful copy.
+pub fn migrate_legacy_to_vault(vault: &mut crate::Vault, legacy_path: &Path) -> bool {
+    if vault.is_read_only() || !vault.templates().is_empty() {
+        return false;
+    }
+    let store = TemplateStore::load(legacy_path);
+    if store.templates.is_empty() {
+        return false;
+    }
+    if vault.save_templates(&store.templates).is_err() {
+        return false;
+    }
+    let _ = std::fs::rename(legacy_path, legacy_path.with_extension("json.legacy"));
+    true
 }
 
 #[cfg(test)]

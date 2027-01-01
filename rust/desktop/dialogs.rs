@@ -25,6 +25,44 @@ pub(super) fn fixed_width<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) 
     .inner
 }
 
+fn resolve_for_compare(path: &Path) -> PathBuf {
+    if let Ok(resolved) = std::fs::canonicalize(path) {
+        return resolved;
+    }
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .and_then(|parent| std::fs::canonicalize(parent).ok());
+    match (parent, path.file_name()) {
+        (Some(parent), Some(name)) => parent.join(name),
+        _ => path.to_path_buf(),
+    }
+}
+
+/// True when `path` may receive a plaintext export: never the vault itself or
+/// a file inside its `kitten-backups` folder.
+pub(super) fn export_target_allowed(path: &Path, vault_path: &Path) -> bool {
+    let normalize = |value: &Path| -> String {
+        let text = value.to_string_lossy();
+        if cfg!(windows) {
+            text.to_lowercase()
+        } else {
+            text.into_owned()
+        }
+    };
+    let target = normalize(&resolve_for_compare(path));
+    if target == normalize(&resolve_for_compare(vault_path)) {
+        return false;
+    }
+    if let Some(parent) = vault_path.parent() {
+        let backups = normalize(&parent.join("kitten-backups"));
+        if target.starts_with(&backups) {
+            return false;
+        }
+    }
+    true
+}
+
 /// Writes exports through a synced temporary file and atomically replaces the target.
 pub(super) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
